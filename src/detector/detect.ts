@@ -9,6 +9,9 @@ export interface Finding {
   end: number;
 }
 
+/** How much text on each side of a value a rule may look at. */
+const CONTEXT_LENGTH = 40;
+
 /** Our own output, e.g. [API_KEY_1], in case masked text is pasted again. */
 const MASKED = /^\[[A-Z_]+_\d+\]/;
 
@@ -22,7 +25,11 @@ export function detect(text: string, isEnabled: (category: Category) => boolean 
       const range = Object.values(match.indices?.groups ?? {}).find(Boolean) ?? match.indices![0]!;
       const [start, end] = range;
       const value = text.slice(start, end);
-      if (MASKED.test(value) || (validate && !validate(value))) continue;
+      const context = {
+        before: text.slice(Math.max(0, start - CONTEXT_LENGTH), start),
+        after: text.slice(end, end + CONTEXT_LENGTH),
+      };
+      if (MASKED.test(value) || (validate && !validate(value, context))) continue;
       candidates.push({ category, label, placeholder, value, start, end });
     }
   }
@@ -71,7 +78,7 @@ export class Masker {
     return result + text.slice(position);
   }
 
-  private nameFor({ placeholder, value }: Finding): string {
+  nameFor({ placeholder, value }: Finding): string {
     const key = `${placeholder}:${value}`;
     const existing = this.names.get(key);
     if (existing) return existing;

@@ -8,10 +8,10 @@ const mask = (text: string, masker = new Masker()) => masker.mask(text, detect(t
 
 /** Listed in the README. If one starts passing, move it out of this list. */
 const KNOWN_FAILURES = new Set([
-  'the password is mangotree',
   'password: correct horse battery staple',
-  '9876543210 is my number',
+  'use mangotree as the password',
   'tracking 234567890124',
+  'shipment 9876543210 is late',
 ]);
 
 describe('samples', () => {
@@ -58,6 +58,8 @@ describe('detect', () => {
     ['spaces', ' '.repeat(1_000_000)],
     ['unfinished keys', `${FAKE.privateKey.slice(0, 32)}\n`.repeat(20_000)],
     ['keywords', 'password: '.repeat(100_000)],
+    ['sentences', 'the password for is '.repeat(50_000)],
+    ['phone numbers', '9876543210, '.repeat(80_000)],
     ['emails', 'user@acme.in '.repeat(50_000)],
   ])('stays fast on large text: %s', (_name, text) => {
     const start = performance.now();

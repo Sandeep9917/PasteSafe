@@ -1,4 +1,11 @@
-import { isLuhnValid, isVerhoeffValid, looksLikeSecretValue } from './validators';
+import {
+  isLuhnValid,
+  isVerhoeffValid,
+  looksLikePhone,
+  looksLikeSecretValue,
+  looksLikeSpokenPassword,
+  type Context,
+} from './validators';
 
 export const CATEGORIES = {
   secret: 'API keys and passwords',
@@ -23,7 +30,7 @@ export interface Rule {
    * that part is masked, so `password=` stays readable.
    */
   pattern: RegExp;
-  validate?: (value: string) => boolean;
+  validate?: (value: string, context: Context) => boolean;
 }
 
 const digitsOnly = (value: string) => value.replace(/\D/g, '');
@@ -102,6 +109,15 @@ export const RULES: Rule[] = [
     validate: looksLikeSecretValue,
   },
   {
+    category: 'secret',
+    label: 'Password or secret',
+    placeholder: 'SECRET',
+    // Plain sentences, such as "the password for the router is mangotree".
+    pattern:
+      /\b(?:password|passcode|passphrase|pwd)(?:\s(?:for|to|of|on)\s[^\n.?!]{1,40}?)?\s{1,3}(?:is|was)(?:\s(?:now|(?:set|changed)\sto))?:?\s{1,3}["'`]?(?<value>[^\s"'`]{5,99}[^\s"'`.,;:!?)])/dgi,
+    validate: looksLikeSpokenPassword,
+  },
+  {
     category: 'email',
     label: 'Email address',
     placeholder: 'EMAIL',
@@ -148,8 +164,15 @@ export const RULES: Rule[] = [
     category: 'phone',
     label: 'Phone number',
     placeholder: 'PHONE',
-    // A bare 10-digit number is often an ID, so ask for a hint next to it.
     pattern:
       /\b(?:phone|mobile|mob|contact|whatsapp|call|tel)\b[^\d\n]{0,15}(?<value>[6-9]\d{4}[ -]?\d{5})(?!\d)/dgi,
+  },
+  {
+    category: 'phone',
+    label: 'Phone number',
+    placeholder: 'PHONE',
+    // No hint here, so the text around the number must not suggest an ID or amount.
+    pattern: /(?<![\w.+/-]|\d )0?[6-9]\d{4}[ -]?\d{5}(?![\w/-]| \d|\.\d)/dg,
+    validate: looksLikePhone,
   },
 ];

@@ -1,6 +1,14 @@
 import type { Finding } from '../detector/detect';
 
 export type Choice = 'mask' | 'original' | 'cancel';
+export type Action = 'paste' | 'send' | 'attach';
+
+const BUTTONS = {
+  paste: { mask: 'Mask and paste', original: 'Paste anyway' },
+  // Masked text goes back to the text box, so the user can read it before sending.
+  send: { mask: 'Mask', original: 'Send anyway' },
+  attach: { mask: 'Mask and attach', original: 'Attach anyway' },
+};
 
 const STYLES = `
   :host { all: initial; }
@@ -10,7 +18,7 @@ const STYLES = `
   }
   dialog { width: min(340px, calc(100vw - 32px)); padding: 20px; }
   dialog::backdrop { background: rgb(0 0 0 / 30%); }
-  h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  h2 { margin: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
   p { margin: 2px 0 12px; }
   .actions { display: flex; flex-wrap: wrap; gap: 4px 20px; }
   button {
@@ -33,7 +41,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTML
   return node;
 }
 
-export function askUser(findings: Finding[]): Promise<Choice> {
+export function askUser(findings: Finding[], action: Action, fileNames: string[] = []): Promise<Choice> {
   return new Promise((resolve) => {
     const host = element('pastesafe-dialog' as 'div');
     // Closed, so scripts on the page can't read or change it.
@@ -42,7 +50,7 @@ export function askUser(findings: Finding[]): Promise<Choice> {
     dialog.setAttribute('aria-labelledby', 'title');
 
     const count = findings.length;
-    const title = element('h2', `${count} sensitive item${count === 1 ? '' : 's'} found`);
+    const title = element('h2', `${count} sensitive item${count === 1 ? '' : 's'} found${fileNames.length > 0 ? ` in ${fileNames.join(', ')}` : ''}`);
     title.id = 'title';
 
     const labels = [...new Set(findings.map((finding) => finding.label))];
@@ -58,11 +66,11 @@ export function askUser(findings: Finding[]): Promise<Choice> {
       return node;
     };
 
-    const mask = button('Mask and paste', 'mask');
+    const mask = button(BUTTONS[action].mask, 'mask');
     mask.autofocus = true;
     const actions = element('div');
     actions.className = 'actions';
-    actions.append(mask, button('Paste anyway', 'original'), button('Cancel', 'cancel'));
+    actions.append(mask, button(BUTTONS[action].original, 'original'), button('Cancel', 'cancel'));
 
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
@@ -72,6 +80,9 @@ export function askUser(findings: Finding[]): Promise<Choice> {
     for (const type of ['keydown', 'keypress', 'keyup']) {
       host.addEventListener(type, (event) => event.stopPropagation());
     }
+
+    // Holding Enter to send must not also press the focused button.
+    host.addEventListener('keydown', (event) => event.repeat && event.preventDefault());
 
     dialog.append(title, element('p', labels.join(', ')), actions);
     root.append(element('style', STYLES), dialog);

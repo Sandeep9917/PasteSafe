@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PasteSafe",
   "version": "1.1.0",
-  "description": "Warns you before you paste API keys, passwords or personal data into an AI chat. Runs fully on your device.",
+  "description": "Warns you before you share API keys, passwords or personal data with an AI chat. Runs fully on your device.",
   "minimum_chrome_version": "123",
   "permissions": ["storage"],
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },

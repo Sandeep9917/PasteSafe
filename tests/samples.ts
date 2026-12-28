@@ -54,12 +54,32 @@ export const SAMPLES: Sample[] = [
   { text: `Card ${FAKE.card}, exp 12/29`, expected: [FAKE.card] },
   { text: 'Reach me on +91 98765 43210', expected: ['+91 98765 43210'] },
   { text: 'mobile no. 9876543210', expected: ['9876543210'] },
-  // Sensitive, but written in a way the rules don't cover
   { text: 'the password is mangotree', expected: ['mangotree'] },
-  { text: 'password: correct horse battery staple', expected: ['correct horse battery staple'] },
+  { text: 'The password for the office wifi is Monsoon#88, ask Asha', expected: ['Monsoon#88'] },
+  { text: 'my password was "sunflower" and it leaked', expected: ['sunflower'] },
+  { text: 'hey the password is dragonfly, dont share', expected: ['dragonfly'] },
+  { text: 'The password was changed to tiger2024x', expected: ['tiger2024x'] },
   { text: '9876543210 is my number', expected: ['9876543210'] },
+  { text: 'Ravi Kumar, 98765 43210, Pune', expected: ['98765 43210'] },
+  { text: 'Asha (09876543210) will join', expected: ['09876543210'] },
+  { text: '{"contactNumber": 9876543210}', expected: ['9876543210'] },
+  // Sensitive, but written in a way the rules don't cover
+  { text: 'password: correct horse battery staple', expected: ['correct horse battery staple'] },
+  { text: 'use mangotree as the password', expected: ['mangotree'] },
 
   // Safe
+  { text: 'The password is incorrect.', expected: [] },
+  { text: 'the password is required', expected: [] },
+  { text: 'The password is stored in the vault', expected: [] },
+  { text: 'password is base64-encoded, not hashed', expected: [] },
+  { text: 'The password is 8-16 characters long', expected: [] },
+  { text: 'order number is 9876543210', expected: [] },
+  { text: 'Invoice #9876543210 is overdue', expected: [] },
+  { text: '{"user_id": 9876543210, "orderId": "9876543211"}', expected: [] },
+  { text: 'copied 9876543210 bytes for Rs. 9876543210', expected: [] },
+  { text: 'ids: 9876543210, 9876543211', expected: [] },
+  { text: 'population 7900000000', expected: [] },
+  { text: 'https://shop.test/orders/9876543210', expected: [] },
   { text: 'const password = process.env.DB_PASSWORD_V2;', expected: [] },
   { text: 'password: ${{ secrets.DB_PASS_2 }}', expected: [] },
   { text: 'api_key = "your-api-key-123"', expected: [] },
@@ -82,4 +102,6 @@ export const SAMPLES: Sample[] = [
   { text: 'SELECT * FROM users WHERE id = 9876543210', expected: [] },
   // Safe, but looks sensitive: 12 digits that happen to pass the Aadhaar checksum
   { text: 'tracking 234567890124', expected: [] },
+  // Safe, but nothing nearby says that this is an ID
+  { text: 'shipment 9876543210 is late', expected: [] },
 ];

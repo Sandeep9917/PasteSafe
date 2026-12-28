@@ -1,6 +1,11 @@
 /** Time for the page to react to a paste before we check the result. */
 const SETTLE_MS = 300;
 
+/** Time for a rich editor to notice that its caret moved. */
+export const CARET_MS = 50;
+
+export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Chat sites may turn a long paste into an attachment, so the text box stays the same. */
 const MAX_RETRY_LENGTH = 1500;
 
@@ -32,6 +37,35 @@ export function captureCaret(): Caret {
   };
 }
 
+/** The text box an event happened in. The outermost editable element is the editor, not a paragraph inside it. */
+export function editorFrom(event: Event): HTMLElement | null {
+  const inEditor = (node: EventTarget): node is HTMLElement =>
+    node instanceof HTMLElement && (isTextField(node) || node.isContentEditable);
+  return event.composedPath().filter(inEditor).at(-1) ?? null;
+}
+
+/** The place where text was dropped. Must be read before the dialog covers the page. */
+export function caretAtDrop(event: DragEvent): Caret {
+  const editor = editorFrom(event);
+  // Chrome older than 128 doesn't have this. The text then goes to the editor's last caret.
+  const position = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+
+  return {
+    editor,
+    restore: () => {
+      if (!editor) return;
+      if (isTextField(editor)) editor.blur();
+      editor.focus();
+      if (!position) return;
+      if (isTextField(editor)) {
+        if (position.offsetNode === editor) editor.setSelectionRange(position.offset, position.offset);
+      } else if (editor.contains(position.offsetNode)) {
+        window.getSelection()?.collapse(position.offsetNode, position.offset);
+      }
+    },
+  };
+}
+
 /** Copies clipboard contents, which the browser clears once the event ends. */
 export function copyClipboard(source: DataTransfer): DataTransfer {
   const copy = new DataTransfer();
@@ -48,10 +82,12 @@ export function textClipboard(text: string): DataTransfer {
   return data;
 }
 
+export function isTextField(node: HTMLElement): node is HTMLTextAreaElement | HTMLInputElement {
+  return node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement;
+}
+
 function contentOf(editor: HTMLElement): string {
-  return editor instanceof HTMLTextAreaElement || editor instanceof HTMLInputElement
-    ? editor.value
-    : (editor.textContent ?? '');
+  return isTextField(editor) ? editor.value : (editor.textContent ?? '');
 }
 
 /**
@@ -69,11 +105,16 @@ export async function paste(target: EventTarget, caret: Caret, data: DataTransfe
   const text = data.getData('text/plain');
   const before = contentOf(editor);
   const arrived = async () => {
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await wait(SETTLE_MS);
     return contentOf(editor) !== before;
   };
 
-  caret.restore();
+  // Twice, because ProseMirror puts its old caret back shortly after it gets focus.
+  for (let i = 0; i < 2; i++) {
+    caret.restore();
+    await wait(CARET_MS);
+  }
+  if (!editor.isConnected) return false;
   const liveTarget = target instanceof Node && target.isConnected ? target : editor;
   const event = new ClipboardEvent('paste', {
     clipboardData: data,
