@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PasteSafe</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        width: 280px; margin: 0; padding: 16px; box-sizing: border-box;
+        background: light-dark(#fff, #1b221f); color: light-dark(#17211c, #edf2ef);
+        font: 14px/1.4 system-ui, sans-serif;
+      }
+      label { display: flex; justify-content: space-between; align-items: center; min-height: 34px; cursor: pointer; }
+      input { width: 18px; height: 18px; margin: 0; accent-color: #0b6b46; }
+      .main { font-size: 16px; font-weight: 600; }
+      fieldset { margin: 8px 0; padding: 8px 0; border: solid light-dark(#e0e5e2, #303a35); border-width: 1px 0; }
+      fieldset:disabled { opacity: 0.5; }
+      legend { padding: 0 8px 0 0; }
+      legend, p { color: light-dark(#55625b, #aab6b0); font-size: 13px; }
+      p { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <label class="main">PasteSafe is on <input type="checkbox" id="enabled" /></label>
+    <fieldset id="categories"><legend>Check for</legend></fieldset>
+    <p>All checks run on your device. Nothing is uploaded.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>
